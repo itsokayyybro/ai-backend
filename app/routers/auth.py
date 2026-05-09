@@ -6,6 +6,9 @@ from app.core.database import get_db
 from app.schemas.auth import UserRegister, UserLogin, TokenResponse, UserResponse
 from app.services.auth import register_user, login_user, get_current_user
 from app.core.security import verify_token, create_access_token
+from app.config import get_settings
+
+settings = get_settings()
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
@@ -22,12 +25,14 @@ async def register(data: UserRegister, db: AsyncSession = Depends(get_db)):
 async def login(data: UserLogin, response: Response, db: AsyncSession = Depends(get_db)):
     result = await login_user(data.email, data.password, db)
 
+    is_production = settings.ENVIRONMENT == "production"
+    
     response.set_cookie(
         key="refresh_token",
         value=result["refresh_token"],
         httponly=True,
-        secure=True,
-        samesite="strict",
+        secure=is_production,
+        samesite="strict" if is_production else "lax",  
         max_age=60 * 60 * 24 * 7,
     )
 
