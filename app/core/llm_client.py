@@ -1,17 +1,14 @@
-from langchain_openai import ChatOpenAI
+from langchain_groq import ChatGroq
+from langchain_core.language_models import BaseChatModel
 from app.config import get_settings
 
 settings = get_settings()
 
 
-def get_llm(
-    temperature: float = 0.7,
-    streaming: bool = False,
-) -> ChatOpenAI:
-    return ChatOpenAI(
+def get_llm(temperature: float = 0.7, streaming: bool = False) -> BaseChatModel:
+    return ChatGroq(
         model=settings.LLM_MODEL,
         temperature=temperature,
         max_tokens=settings.LLM_MAX_TOKENS,
-        streaming=streaming,
-        openai_api_key=settings.OPENAI_API_KEY,
+        groq_api_key=settings.GROQ_API_KEY,
     )
