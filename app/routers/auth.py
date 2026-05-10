@@ -1,17 +1,15 @@
-from fastapi.security import OAuth2PasswordBearer
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Cookie
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional
 from app.core.database import get_db
-from app.schemas.auth import UserRegister, UserLogin, TokenResponse, UserResponse
-from app.services.auth import register_user, login_user, get_current_user
-from app.core.security import verify_token, create_access_token
-from app.config import get_settings
 from app.core.dependencies import get_current_user, oauth2_scheme
+from app.schemas.auth import UserRegister, UserLogin, TokenResponse, UserResponse
+from app.services.auth import register_user, login_user
+from app.core.security import verify_token, create_access_token
+from app.models.user import User
+from app.config import get_settings
 
 settings = get_settings()
-
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -27,13 +25,13 @@ async def login(data: UserLogin, response: Response, db: AsyncSession = Depends(
     result = await login_user(data.email, data.password, db)
 
     is_production = settings.ENVIRONMENT == "production"
-    
+
     response.set_cookie(
         key="refresh_token",
         value=result["refresh_token"],
         httponly=True,
         secure=is_production,
-        samesite="strict" if is_production else "lax",  
+        samesite="strict" if is_production else "lax",
         max_age=60 * 60 * 24 * 7,
     )
 
