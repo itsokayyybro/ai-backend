@@ -1,0 +1,31 @@
+### Register
+POST http://localhost:8000/auth/register
+Content-Type: application/json
+
+{
+  "email": "test@techend.com",
+  "username": "testuser",
+  "password": "SecurePass1"
+}
+
+### Login
+POST http://localhost:8000/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@techend.com",
+  "password": "SecurePass1"
+}
+
+### Get Current User
+GET http://localhost:8000/auth/me
+Authorization: Bearer YOUR_ACCESS_TOKEN_HERE
+
+### Refresh Token
+POST http://localhost:8000/auth/refresh
+
+### Logout
+POST http://localhost:8000/auth/logout
+
+### Health Check
+GET http://localhost:8000/health
