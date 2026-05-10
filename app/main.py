@@ -17,7 +17,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Okayyy's Auth API",
+    title="Okayyy's AI-Backend",
     version="1.0.0",
     lifespan=lifespan
 )
