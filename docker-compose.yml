@@ -5,6 +5,10 @@ services:
       - "8000:8000"
     volumes:
       - .:/app
+      - chroma_data:/app/chroma_db
     env_file:
       - .env
     restart: unless-stopped
+
+volumes:
+  chroma_data:
