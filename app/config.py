@@ -8,6 +8,9 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     DATABASE_URL: str
     ENVIRONMENT: str = "development"
+    OPENAI_API_KEY: str
+    LLM_MODEL: str = "gpt-4o-mini"
+    LLM_MAX_TOKENS: int = 1000
 
 class Config:
     env_file = ".env"

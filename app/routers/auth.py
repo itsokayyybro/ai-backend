@@ -7,6 +7,7 @@ from app.schemas.auth import UserRegister, UserLogin, TokenResponse, UserRespons
 from app.services.auth import register_user, login_user, get_current_user
 from app.core.security import verify_token, create_access_token
 from app.config import get_settings
+from app.core.dependencies import get_current_user, oauth2_scheme
 
 settings = get_settings()
 
@@ -68,9 +69,5 @@ async def logout(response: Response):
 
 
 @router.get("/me", response_model=UserResponse)
-async def get_me(
-    db: AsyncSession = Depends(get_db),
-    token: str = Depends(oauth2_scheme)
-):
-    user = await get_current_user(token, db)
-    return user 
+async def get_me(current_user: User = Depends(get_current_user)):
+    return current_user
