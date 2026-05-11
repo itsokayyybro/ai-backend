@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from app.core.dependencies import get_current_user
 from app.models.user import User
-from app.schemas.document import DocumentResponse, QueryRequest, QueryResponse, QueryResult
-from app.services.document import ingest_document, query_documents, list_documents, delete_document
+from app.schemas.document import DocumentResponse, QueryRequest, QueryResponse, QueryResult, RAGResponse
+from app.services.document import ingest_document, query_documents, list_documents, delete_document, answer_question
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -75,3 +75,14 @@ async def delete(
         )
 
     return {"message": "Document deleted successfully"}
+
+@router.post("/ask", response_model=RAGResponse)
+async def ask(
+    data: QueryRequest,
+    current_user: User = Depends(get_current_user)
+):
+    result = await answer_question(
+        question=data.query,
+        k=data.k,
+    )
+    return RAGResponse(**result)

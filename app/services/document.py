@@ -5,6 +5,8 @@ from app.core.vectorstore import get_vectorstore
 import tempfile
 import os
 import uuid
+from app.services.llm import generate_text
+from app.schemas.llm import GenerateRequest
 
 
 text_splitter = RecursiveCharacterTextSplitter(
@@ -121,3 +123,69 @@ async def delete_document(doc_id: str) -> bool:
 
     collection.delete(where={"doc_id": doc_id})
     return True
+
+async def answer_question(
+    question: str,
+    k: int = 3
+) -> dict:
+    # Step 1 — Retrieve relevant chunks
+    results = await query_documents(query=question, k=k)
+
+    if not results:
+        return {
+            "answer": "No relevant documents found to answer this question.",
+            "sources": [],
+            "question": question,
+        }
+
+    # Step 2 — Build context from chunks
+    context_parts = []
+    for i, result in enumerate(results, 1):
+        context_parts.append(
+            f"[Source {i} - {result['filename']}]\n{result['content']}"
+        )
+    context = "\n\n".join(context_parts)
+
+    # Step 3 — Build the RAG prompt
+    system_prompt = """You are a precise document assistant.
+Your job is to answer questions based strictly on the provided context.
+
+Rules you must follow:
+- Only use information from the provided context
+- If the answer is not in the context, say "I cannot find this information in the provided documents"
+- Always mention which source contains the information
+- Be concise and precise
+- Never make up or infer information not explicitly stated"""
+
+    user_message = f"""Context:
+{context}
+
+Question: {question}
+
+Answer based only on the context above:"""
+
+    # Step 4 — Generate answer using LLM
+    request = GenerateRequest(
+        system_prompt=system_prompt,
+        user_message=user_message,
+        temperature=0.1,
+        stream=False,
+    )
+
+    response = await generate_text(request)
+
+    # Step 5 — Return answer with sources
+    return {
+        "answer": response.content,
+        "question": question,
+        "sources": [
+            {
+                "filename": r["filename"],
+                "doc_id": r["doc_id"],
+                "similarity_score": r["similarity_score"],
+                "excerpt": r["content"][:200] + "..."
+            }
+            for r in results
+        ],
+        "tokens_used": response.total_tokens,
+    }

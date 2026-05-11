@@ -24,3 +24,16 @@ class QueryResult(BaseModel):
 class QueryResponse(BaseModel):
     query: str
     results: list[QueryResult]
+    
+class SourceReference(BaseModel):
+    filename: str
+    doc_id: str
+    similarity_score: float
+    excerpt: str
+
+
+class RAGResponse(BaseModel):
+    question: str
+    answer: str
+    sources: list[SourceReference]
+    tokens_used: int
