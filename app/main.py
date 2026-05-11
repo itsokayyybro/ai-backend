@@ -1,10 +1,15 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from app.core.database import engine, Base
-from app.routers import auth
-from app.config import get_settings
+from app.core.rate_limiter import limiter, rate_limit_exceeded_handler
 from app.routers import auth, llm, document
+from app.config import get_settings
+from app.core.middleware import RequestLoggingMiddleware
+from fastapi.exceptions import RequestValidationError
+from app.core.errors import http_exception_handler, validation_exception_handler
 
 settings = get_settings()
 
@@ -21,6 +26,12 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+app.add_middleware(RequestLoggingMiddleware)
+app.add_exception_handler(HTTPException, http_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
 
 app.add_middleware(
     CORSMiddleware,

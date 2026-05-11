@@ -8,6 +8,8 @@ from app.services.auth import register_user, login_user
 from app.core.security import verify_token, create_access_token
 from app.models.user import User
 from app.config import get_settings
+from fastapi import APIRouter, Depends, HTTPException, status, Response, Cookie, Request
+from app.core.rate_limiter import limiter
 
 settings = get_settings()
 
@@ -15,13 +17,24 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 @router.post("/register", response_model=UserResponse, status_code=201)
-async def register(data: UserRegister, db: AsyncSession = Depends(get_db)):
+@limiter.limit("3/minute")
+async def register(
+    request: Request,
+    data: UserRegister,
+    db: AsyncSession = Depends(get_db)
+):
     user = await register_user(data, db)
     return user
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(data: UserLogin, response: Response, db: AsyncSession = Depends(get_db)):
+@limiter.limit("5/minute")
+async def login(
+    request: Request,
+    data: UserLogin,
+    response: Response,
+    db: AsyncSession = Depends(get_db)
+):
     result = await login_user(data.email, data.password, db)
 
     is_production = settings.ENVIRONMENT == "production"
