@@ -12,6 +12,7 @@ class DocumentResponse(BaseModel):
 class QueryRequest(BaseModel):
     query: str
     k: int = 3
+    stream: bool = False
 
 
 class QueryResult(BaseModel):

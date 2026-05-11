@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.schemas.document import DocumentResponse, QueryRequest, QueryResponse, QueryResult, RAGResponse
-from app.services.document import ingest_document, query_documents, list_documents, delete_document, answer_question
+from app.services.document import ingest_document, query_documents, list_documents, delete_document, answer_question, answer_question_stream
+from fastapi.responses import StreamingResponse
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -76,11 +77,25 @@ async def delete(
 
     return {"message": "Document deleted successfully"}
 
-@router.post("/ask", response_model=RAGResponse)
+@router.post("/ask", response_model=None)
 async def ask(
     data: QueryRequest,
     current_user: User = Depends(get_current_user)
 ):
+    if data.stream:
+        return StreamingResponse(
+            answer_question_stream(
+                question=data.query,
+                k=data.k,
+            ),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            }
+        )
+
     result = await answer_question(
         question=data.query,
         k=data.k,

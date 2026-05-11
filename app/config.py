@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     LLM_MODEL: str = "llama-3.1-8b-instant"
     LLM_MAX_TOKENS: int = 1000
     GROQ_API_KEY: str
+    
+    # RAG Configuration
+    CHUNK_SIZE: int = 512
+    CHUNK_OVERLAP: int = 50
+    RETRIEVAL_K: int = 3
 
 class Config:
     env_file = ".env"

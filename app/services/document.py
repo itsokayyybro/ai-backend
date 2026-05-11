@@ -7,11 +7,15 @@ import os
 import uuid
 from app.services.llm import generate_text
 from app.schemas.llm import GenerateRequest
+from typing import AsyncGenerator
+from app.config import get_settings
 
+
+settings = get_settings()
 
 text_splitter = RecursiveCharacterTextSplitter(
-    chunk_size=512,
-    chunk_overlap=50,
+    chunk_size=settings.CHUNK_SIZE,
+    chunk_overlap=settings.CHUNK_OVERLAP,
     length_function=len,
     separators=["\n\n", "\n", ". ", " ", ""],
 )
@@ -70,10 +74,12 @@ async def ingest_document(
 
 async def query_documents(
     query: str,
-    k: int = 3
+    k: int = None
 ) -> list[dict]:
+    if k is None:
+        k = settings.RETRIEVAL_K
+    
     vectorstore = get_vectorstore()
-
     results = vectorstore.similarity_search_with_score(
         query=query,
         k=k,
@@ -126,8 +132,11 @@ async def delete_document(doc_id: str) -> bool:
 
 async def answer_question(
     question: str,
-    k: int = 3
+    k: int = None
 ) -> dict:
+    if k is None:
+        k = settings.RETRIEVAL_K
+    # rest unchanged
     # Step 1 — Retrieve relevant chunks
     results = await query_documents(query=question, k=k)
 
@@ -189,3 +198,70 @@ Answer based only on the context above:"""
         ],
         "tokens_used": response.total_tokens,
     }
+    
+async def answer_question_stream(
+    question: str,
+    k: int = 3
+) -> AsyncGenerator[str, None]:
+    # Step 1, 2, 3 — identical to non-streaming
+    results = await query_documents(query=question, k=k)
+
+    if not results:
+        yield "data: No relevant documents found.\n\n"
+        yield "data: [DONE]\n\n"
+        return
+
+    context_parts = []
+    for i, result in enumerate(results, 1):
+        context_parts.append(
+            f"[Source {i} - {result['filename']}]\n{result['content']}"
+        )
+    context = "\n\n".join(context_parts)
+
+    system_prompt = """You are a precise document assistant.
+Your job is to answer questions based strictly on the provided context.
+
+Rules you must follow:
+- Only use information from the provided context
+- If the answer is not in the context, say "I cannot find this information in the provided documents"
+- Always mention which source contains the information
+- Be concise and precise
+- Never make up or infer information not explicitly stated"""
+
+    user_message = f"""Context:
+{context}
+
+Question: {question}
+
+Answer based only on the context above:"""
+
+    # Step 4 — streaming LLM call
+    from langchain_core.messages import SystemMessage, HumanMessage
+    from app.core.llm_client import get_llm
+
+    messages = [
+        SystemMessage(content=system_prompt),
+        HumanMessage(content=user_message),
+    ]
+
+    llm = get_llm(temperature=0.1, streaming=True)
+
+    try:
+        async for chunk in llm.astream(messages):
+            if chunk.content:
+                yield f"data: {chunk.content}\n\n"
+    except Exception as e:
+        yield "data: [ERROR] AI service unavailable\n\n"
+    finally:
+        # Append sources at end of stream
+        import json
+        sources = [
+            {
+                "filename": r["filename"],
+                "doc_id": r["doc_id"],
+                "similarity_score": r["similarity_score"],
+            }
+            for r in results
+        ]
+        yield f"data: [SOURCES]{json.dumps(sources)}\n\n"
+        yield "data: [DONE]\n\n"
