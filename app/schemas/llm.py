@@ -8,6 +8,7 @@ class GenerateRequest(BaseModel):
     temperature: Optional[float] = 0.7
     max_tokens: Optional[int] = 1000
     stream: Optional[bool] = False
+    model: Optional[str] = None
 
     @field_validator("temperature")
     @classmethod

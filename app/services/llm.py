@@ -17,6 +17,7 @@ async def generate_text(data: GenerateRequest) -> GenerateResponse:
     llm = get_llm(
         temperature=data.temperature,
         streaming=False,
+        model=data.model
     )
 
     try:

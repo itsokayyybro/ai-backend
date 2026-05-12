@@ -40,6 +40,9 @@ async def ingest_document(
         # Load document based on type
         if file_type == "application/pdf":
             loader = PyPDFLoader(tmp_path)
+        elif file_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+            from langchain_community.document_loaders import Docx2txtLoader
+            loader = Docx2txtLoader(tmp_path)
         else:
             loader = TextLoader(tmp_path, encoding="utf-8")
 

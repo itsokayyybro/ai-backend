@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
-ALLOWED_TYPES = ["application/pdf", "text/plain"]
+ALLOWED_TYPES = ["application/pdf", "text/plain","application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
 
 
