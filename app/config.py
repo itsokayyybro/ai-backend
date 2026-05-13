@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     CHUNK_SIZE: int = 512
     CHUNK_OVERLAP: int = 50
     RETRIEVAL_K: int = 3
+    
+    TAVILY_API_KEY: str = ""
+    
+    AGENT_MODEL: str = "llama-3.3-70b-versatile"
 
 class Config:
     env_file = ".env"

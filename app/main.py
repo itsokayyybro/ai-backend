@@ -5,11 +5,12 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from app.core.database import engine, Base
 from app.core.rate_limiter import limiter, rate_limit_exceeded_handler
-from app.routers import auth, llm, document
+from app.routers import auth, llm, document, agent
 from app.config import get_settings
 from app.core.middleware import RequestLoggingMiddleware
 from fastapi.exceptions import RequestValidationError
 from app.core.errors import http_exception_handler, validation_exception_handler
+
 
 settings = get_settings()
 
@@ -44,6 +45,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(llm.router)
 app.include_router(document.router)
+app.include_router(agent.router)
 
 
 @app.get("/health")
