@@ -9,6 +9,8 @@ from app.schemas.agent import AgentRequest, AgentResponse, AgentStep
 import json
 from app.config import get_settings
 from langchain_groq import ChatGroq
+from app.core.database import AsyncSessionLocal
+from app.models.agent_log import AgentLog
 
 settings = get_settings()
 
@@ -45,7 +47,6 @@ async def run_agent(data: AgentRequest) -> AgentResponse:
     start_time = time.time()
 
     tools = get_tools(data.tools)
-    from langchain_groq import ChatGroq
     llm = ChatGroq(
         model=settings.AGENT_MODEL,
         temperature=0.1,
@@ -87,19 +88,30 @@ async def run_agent(data: AgentRequest) -> AgentResponse:
     steps = []
     for action, observation in result.get("intermediate_steps", []):
         steps.append(AgentStep(
-        thought=action.log.split("Action:")[0].replace("Thought:", "").strip(),
-        action=action.tool,
-        action_input=str(action.tool_input),
-        observation=str(observation),
-    ))
+            thought=action.log.split("Action:")[0].replace("Thought:", "").strip(),
+            action=action.tool,
+            action_input=str(action.tool_input),
+            observation=str(observation),
+        ))
 
-    return AgentResponse(
+    agent_response = AgentResponse(
         task=data.task,
         steps=steps,
         final_answer=result.get("output", "No answer generated"),
         tokens_used=0,
         duration_seconds=time.time() - start_time,
     )
+
+    # Log to database
+    await log_agent_run(
+        task=data.task,
+        tools=data.tools,
+        steps_count=len(steps),
+        final_answer=agent_response.final_answer,
+        duration=agent_response.duration_seconds,
+    )
+
+    return agent_response
 
 
 async def run_agent_stream(data: AgentRequest) -> AsyncGenerator[str, None]:
@@ -177,3 +189,23 @@ async def run_agent_stream(data: AgentRequest) -> AsyncGenerator[str, None]:
             "duration_seconds": round(duration, 2)
         }
         yield f"data: {json.dumps(done_data)}\n\n"
+
+async def log_agent_run(
+    task: str,
+    tools: list[str],
+    steps_count: int,
+    final_answer: str,
+    duration: float,
+    tokens_used: int = 0,
+):
+    async with AsyncSessionLocal() as session:
+        log = AgentLog(
+            task=task,
+            tools_used=",".join(tools),
+            steps_count=steps_count,
+            final_answer=final_answer,
+            duration_seconds=duration,
+            tokens_used=tokens_used,
+        )
+        session.add(log)
+        await session.commit()

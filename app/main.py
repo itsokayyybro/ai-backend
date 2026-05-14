@@ -11,6 +11,7 @@ from app.core.middleware import RequestLoggingMiddleware
 from fastapi.exceptions import RequestValidationError
 from app.core.errors import http_exception_handler, validation_exception_handler
 import os
+from app.models import user, agent_log  # ← add agent_log
 
 os.environ["ANONYMIZED_TELEMETRY"] = "False"
 
