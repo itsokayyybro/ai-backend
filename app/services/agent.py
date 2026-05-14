@@ -8,6 +8,7 @@ from app.core.tools import get_tools
 from app.schemas.agent import AgentRequest, AgentResponse, AgentStep
 import json
 from app.config import get_settings
+from langchain_groq import ChatGroq
 
 settings = get_settings()
 

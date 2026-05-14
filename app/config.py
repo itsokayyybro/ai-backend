@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     TAVILY_API_KEY: str = ""
     
     AGENT_MODEL: str = "llama-3.3-70b-versatile"
+    
+    ANONYMIZED_TELEMETRY: bool = False
 
 class Config:
     env_file = ".env"

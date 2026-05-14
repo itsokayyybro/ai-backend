@@ -46,10 +46,15 @@ def get_rag_search_tool() -> Tool:
 
     def search_documents(query: str) -> str:
         try:
-            loop = asyncio.get_event_loop()
-            results = loop.run_until_complete(
-                query_documents(query=query, k=3)
-            )
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                results = loop.run_until_complete(
+                    query_documents(query=query, k=3)
+                )
+            finally:
+                loop.close()
+
             if not results:
                 return "No relevant documents found."
 

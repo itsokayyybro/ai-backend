@@ -10,6 +10,9 @@ from app.config import get_settings
 from app.core.middleware import RequestLoggingMiddleware
 from fastapi.exceptions import RequestValidationError
 from app.core.errors import http_exception_handler, validation_exception_handler
+import os
+
+os.environ["ANONYMIZED_TELEMETRY"] = "False"
 
 
 settings = get_settings()
