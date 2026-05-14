@@ -1,6 +1,5 @@
 import time
 from typing import AsyncGenerator
-from unittest import result
 from langchain.agents import AgentExecutor, create_react_agent
 from langchain_core.prompts import PromptTemplate
 from app.core.llm_client import get_llm
@@ -11,31 +10,39 @@ from app.config import get_settings
 from langchain_groq import ChatGroq
 from app.core.database import AsyncSessionLocal
 from app.models.agent_log import AgentLog
+from langchain.memory import ConversationBufferWindowMemory
 
 settings = get_settings()
 
+_memory_store: dict[str, ConversationBufferWindowMemory] = {}
 
 REACT_PROMPT = """You are a helpful AI assistant with access to tools.
 
 You have access to the following tools:
 {tools}
 
-Use the following format EXACTLY:
+Previous conversation history:
+{chat_history}
 
-Question: the input question you must answer
-Thought: think about what to do
-Action: the action to take, must be one of [{tool_names}]
-Action Input: the input to the action
-Observation: the result of the action
-... (repeat Thought/Action/Action Input/Observation as needed)
+Use the following format:
+
+For questions you can answer from conversation history or your own knowledge:
+Thought: I already know the answer from the conversation history
+Final Answer: [your answer]
+
+For questions requiring tools:
+Thought: I need to use a tool
+Action: [tool name, must be one of {tool_names}]
+Action Input: [tool input]
+Observation: [tool result]
 Thought: I now know the final answer
-Final Answer: the final answer to the original question
+Final Answer: [your answer]
 
 CRITICAL RULES:
-- Once you have enough information to answer, STOP using tools
-- Write "Final Answer:" immediately when you know the answer
+- If conversation history contains the answer — use Final Answer IMMEDIATELY, no Action needed
+- Only use tools when you genuinely need external information
+- Never use Action: None — either use a real tool or go to Final Answer
 - Never call the same tool twice with the same input
-- After getting an observation, either use another tool OR give Final Answer
 
 Begin!
 
@@ -45,7 +52,6 @@ Thought: {agent_scratchpad}"""
 
 async def run_agent(data: AgentRequest) -> AgentResponse:
     start_time = time.time()
-
     tools = get_tools(data.tools)
     llm = ChatGroq(
         model=settings.AGENT_MODEL,
@@ -55,7 +61,7 @@ async def run_agent(data: AgentRequest) -> AgentResponse:
 
     prompt = PromptTemplate(
         template=REACT_PROMPT,
-        input_variables=["tools", "tool_names", "input", "agent_scratchpad"]
+        input_variables=["tools", "tool_names", "input", "agent_scratchpad","chat_history"]
     )
 
     agent = create_react_agent(
@@ -71,6 +77,7 @@ async def run_agent(data: AgentRequest) -> AgentResponse:
         verbose=False,
         return_intermediate_steps=True,
         handle_parsing_errors=True,
+        memory=get_memory(data.session_id),
     )
 
     try:
@@ -94,11 +101,17 @@ async def run_agent(data: AgentRequest) -> AgentResponse:
             observation=str(observation),
         ))
 
+    # Estimate token count from all content processed
+    all_content = data.task + result.get("output", "")
+    for action, observation in result.get("intermediate_steps", []):
+        all_content += str(action.log) + str(observation)
+    total_tokens = len(all_content.split()) * 2
+
     agent_response = AgentResponse(
         task=data.task,
         steps=steps,
         final_answer=result.get("output", "No answer generated"),
-        tokens_used=0,
+        tokens_used=total_tokens,
         duration_seconds=time.time() - start_time,
     )
 
@@ -109,6 +122,7 @@ async def run_agent(data: AgentRequest) -> AgentResponse:
         steps_count=len(steps),
         final_answer=agent_response.final_answer,
         duration=agent_response.duration_seconds,
+        tokens_used=total_tokens,
     )
 
     return agent_response
@@ -126,7 +140,7 @@ async def run_agent_stream(data: AgentRequest) -> AsyncGenerator[str, None]:
 
     prompt = PromptTemplate(
         template=REACT_PROMPT,
-        input_variables=["tools", "tool_names", "input", "agent_scratchpad"]
+        input_variables=["tools", "tool_names", "input", "agent_scratchpad","chat_history"]
     )
 
     agent = create_react_agent(
@@ -142,6 +156,7 @@ async def run_agent_stream(data: AgentRequest) -> AsyncGenerator[str, None]:
         verbose=False,
         return_intermediate_steps=True,
         handle_parsing_errors=True,
+        memory=get_memory(data.session_id),
     )
 
     try:
@@ -209,3 +224,12 @@ async def log_agent_run(
         )
         session.add(log)
         await session.commit()
+        
+def get_memory(session_id: str) -> ConversationBufferWindowMemory:
+    if session_id not in _memory_store:
+        _memory_store[session_id] = ConversationBufferWindowMemory(
+            k=5,
+            memory_key="chat_history",
+            return_messages=False,
+        )
+    return _memory_store[session_id]
