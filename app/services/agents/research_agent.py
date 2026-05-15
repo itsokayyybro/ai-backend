@@ -54,7 +54,9 @@ Return a JSON object with this exact structure:
     "key_findings": "comprehensive summary of all findings",
     "sources": [
         {{"title": "source title", "url": "https://...", "relevance": "why relevant"}},
-        ... (include 5-10 sources with real URLs from the search results)
+        CRITICAL: You MUST include minimum 5 sources. 
+        Extract every URL found in the search results.
+        Do not skip any URL. Include all of them up to 10.
     ]
 }}
 
