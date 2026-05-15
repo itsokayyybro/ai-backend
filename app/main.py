@@ -12,6 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from app.core.errors import http_exception_handler, validation_exception_handler
 import os
 from app.models import user, agent_log  # ← add agent_log
+from app.routers import auth, llm, document, agent, report
 
 os.environ["ANONYMIZED_TELEMETRY"] = "False"
 
@@ -50,7 +51,7 @@ app.include_router(auth.router)
 app.include_router(llm.router)
 app.include_router(document.router)
 app.include_router(agent.router)
-
+app.include_router(report.router)
 
 @app.get("/health")
 async def health():
