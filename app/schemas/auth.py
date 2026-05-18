@@ -7,6 +7,16 @@ class UserRegister(BaseModel):
     username: str
     password: str
 
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "email": "random@nothing.com",
+                "username": "random",
+                "password": "Nothing1"
+            }
+        }
+    }
+
     @field_validator("username")
     @classmethod
     def username_valid(cls, v: str) -> str:
@@ -23,6 +33,8 @@ class UserRegister(BaseModel):
     def password_valid(cls, v: str) -> str:
         if len(v) < 8:
             raise ValueError("Password must be at least 8 characters")
+        if len(v) > 72:
+            raise ValueError("Password must be under 72 characters")
         if not re.search(r"[A-Z]", v):
             raise ValueError("Password must contain at least one uppercase letter")
         if not re.search(r"[0-9]", v):
@@ -30,9 +42,19 @@ class UserRegister(BaseModel):
         return v
 
 
+
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
+
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "email": "om@techend.com",
+                "password": "SecurePass1"
+            }
+        }
+    }
 
 
 class TokenResponse(BaseModel):

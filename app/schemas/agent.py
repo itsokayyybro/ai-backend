@@ -9,6 +9,18 @@ class AgentRequest(BaseModel):
     stream: bool = False
     session_id: str = "default"
 
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "task": "Search for the latest AI news and summarize the top 3 developments.",
+                "tools": ["web_search", "calculator"],
+                "max_iterations": 5,
+                "stream": False,
+                "session_id": "user-session-1"
+            }
+        }
+    }
+
 
 class AgentStep(BaseModel):
     thought: Optional[str] = None
