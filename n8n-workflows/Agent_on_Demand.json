@@ -1,0 +1,156 @@
+{
+  "name": "Agent on Demand",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agent-run",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9b17c5af-fa95-4854-9cd3-1dee0d150a1b",
+      "name": "Webhook",
+      "webhookId": "59782789-791e-46d2-9109-e59fd18ccc96"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        880,
+        0
+      ],
+      "id": "ee96a54f-ce53-4d36-9748-46e7e7ab2a3e",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/auth/login",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"email\": \"random@nothing.com\",\n  \"password\": \"Nothing1\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        432,
+        0
+      ],
+      "id": "dd82051b-b93d-45ce-a85b-80d9fd7b55df",
+      "name": "Login to FastAPI"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/agent/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Login to FastAPI').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"task\": \"{{ $('Webhook').item.json.body.task }}\",\n  \"tools\": [\"web_search\", \"calculator\", \"rag_search\"],\n  \"max_iterations\": 5,\n  \"stream\": false\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        656,
+        0
+      ],
+      "id": "8270cdbe-cc8b-48a3-b41a-f5979a9afb6f",
+      "name": "Run AI Agent"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body;\n\n// Validate input\nif (!body.task || body.task.trim() === '') {\n  throw new Error('Task is required');\n}\n\n// Sanitize and prepare\nreturn [{\n  json: {\n    task: body.task.trim(),\n    tools: body.tools || ['web_search', 'calculator', 'rag_search'],\n    max_iterations: body.max_iterations || 5,\n    session_id: body.session_id || 'default',\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "198e2dcd-958f-4a90-a479-136734177cee",
+      "name": "Pre-process Input"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Pre-process Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
+      ]
+    },
+    "Login to FastAPI": {
+      "main": [
+        [
+          {
+            "node": "Run AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pre-process Input": {
+      "main": [
+        [
+          {
+            "node": "Login to FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "aecf4eb3-9480-4f06-99c6-73276437ecec",
+  "meta": {
+    "instanceId": "37eb94fdb5e14b8646c57af7b594324f5040f5912e4f0151321a9ba173d643d2"
+  },
+  "id": "v8fYL4Oya0kuQNMS",
+  "tags": []
+}
