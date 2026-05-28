@@ -10,6 +10,18 @@ class GenerateRequest(BaseModel):
     stream: Optional[bool] = False
     model: Optional[str] = None
 
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "system_prompt": "You are a helpful AI assistant.",
+                "user_message": "Explain what FastAPI is in one sentence.",
+                "temperature": 0.7,
+                "max_tokens": 500,
+                "stream": False
+            }
+        }
+    }
+
     @field_validator("temperature")
     @classmethod
     def temperature_valid(cls, v: float) -> float:

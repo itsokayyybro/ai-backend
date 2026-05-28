@@ -16,25 +16,25 @@ settings = get_settings()
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-@router.post("/register", response_model=UserResponse, status_code=201)
-@limiter.limit("3/minute")
-async def register(
-    request: Request,
-    data: UserRegister,
-    db: AsyncSession = Depends(get_db)
-):
+@router.post(
+    "/register",
+    response_model=UserResponse,
+    status_code=201,
+    summary="Register new user",
+    description="Create a new user account. Returns user profile without sensitive data."
+)
+async def register(data: UserRegister, db: AsyncSession = Depends(get_db)):
     user = await register_user(data, db)
     return user
 
 
-@router.post("/login", response_model=TokenResponse)
-@limiter.limit("5/minute")
-async def login(
-    request: Request,
-    data: UserLogin,
-    response: Response,
-    db: AsyncSession = Depends(get_db)
-):
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    summary="Login and get tokens",
+    description="Authenticate with email and password. Returns JWT access token and sets httpOnly refresh token cookie."
+)
+async def login(data: UserLogin, response: Response, db: AsyncSession = Depends(get_db)):
     result = await login_user(data.email, data.password, db)
 
     is_production = settings.ENVIRONMENT == "production"

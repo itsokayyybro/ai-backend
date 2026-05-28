@@ -28,9 +28,29 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Okayyy's AI-Backend",
+    title="TechEnd AI Backend",
     version="1.0.0",
-    lifespan=lifespan
+    description="""
+## TechEnd AI Product Backend
+
+A production-grade AI backend integrating authentication, LLM generation, 
+RAG document Q&A, autonomous agents, and multi-agent report pipelines.
+
+### Assets
+- **Asset #1** — Secure Auth API with JWT tokens
+- **Asset #2** — LLM Service with streaming SSE
+- **Asset #3** — Document Q&A RAG System  
+- **Asset #4** — Configurable AI Agent with 5 tools
+- **Asset #5** — Multi-Agent Report Pipeline (LangGraph)
+- **Asset #6** — n8n Orchestration Workflows
+
+### Authentication
+All endpoints except `/auth/register` and `/auth/login` require a Bearer token.
+Get your token from `POST /auth/login`.
+    """,
+    lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
 )
 
 app.state.limiter = limiter
