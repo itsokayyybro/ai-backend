@@ -1,4 +1,4 @@
-# TechEnd AI Backend — Complete System Documentation
+# AI Backend — Complete System Documentation
 ### Full 8-Week Internship Roadmap | Om Shah
 
 ---
@@ -1172,6 +1172,6 @@ docker compose exec api pytest tests/ -v
 
 ---
 
-*TechEnd Software — Om Shah | 8-Week AI Backend Engineering Internship*
+*Om Prajapati | 8-Week AI Backend Engineering Internship*
 *Built with FastAPI, LangChain, LangGraph, ChromaDB, Groq, and n8n*
 *v1.0-capstone — All 6 assets complete*
